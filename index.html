@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>RSS Network</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#f0f0f0;
+transition:0.3s;
+}
+
+header{
+background:#111;
+color:white;
+padding:15px;
+text-align:center;
+font-size:26px;
+}
+
+#login{
+display:flex;
+flex-direction:column;
+align-items:center;
+margin-top:80px;
+}
+
+input,select{
+padding:10px;
+margin:5px;
+}
+
+button{
+padding:10px 15px;
+margin:5px;
+cursor:pointer;
+}
+
+#app{
+display:none;
+}
+
+nav{
+display:flex;
+flex-wrap:wrap;
+justify-content:center;
+background:#222;
+}
+
+nav button{
+background:none;
+border:none;
+color:white;
+padding:15px;
+font-size:15px;
+}
+
+.feed{
+display:flex;
+flex-direction:column;
+align-items:center;
+padding:20px;
+}
+
+.video-short{
+width:320px;
+height:570px;
+margin:10px;
+background:black;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.video-long{
+width:640px;
+height:360px;
+margin:10px;
+background:black;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+video{
+max-width:100%;
+max-height:100%;
+}
+
+.themes{
+position:fixed;
+top:10px;
+right:10px;
+}
+
+.profile{
+font-size:20px;
+text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>RSS Network</header>
+
+<div id="login">
+
+<h2>Login</h2>
+
+<input id="user" placeholder="Usuário">
+<input id="pass" type="password" placeholder="Senha">
+
+<button onclick="login()">Entrar</button>
+<button onclick="register()">Cadastrar</button>
+<button onclick="anon()">Entrar como Anônimo</button>
+
+</div>
+
+<div id="app">
+
+<nav>
+
+<button onclick="show('short')">Vídeos Curtos</button>
+<button onclick="show('long')">Vídeos Longos</button>
+<button onclick="show('music')">Músicas</button>
+<button onclick="show('publish')">Publicar</button>
+<button onclick="show('user')">Usuário</button>
+<button onclick="show('more')">Mais</button>
+
+</nav>
+
+<div class="themes">
+
+<select onchange="theme(this.value)">
+<option>Claro</option>
+<option>Escuro</option>
+<option>Neon</option>
+<option>Clean</option>
+</select>
+
+</div>
+
+<div id="content" class="feed"></div>
+
+</div>
+
+<script>
+
+let users = JSON.parse(localStorage.getItem("users")) || {}
+let videosShort = JSON.parse(localStorage.getItem("shorts")) || []
+let videosLong = JSON.parse(localStorage.getItem("longs")) || []
+
+let currentUser="Anônimo"
+
+function register(){
+
+let u=document.getElementById("user").value
+let p=document.getElementById("pass").value
+
+if(u=="" || p==""){
+
+alert("Preencha usuário e senha")
+return
+
+}
+
+users[u]=p
+
+localStorage.setItem("users",JSON.stringify(users))
+
+currentUser=u
+
+alert("Cadastro feito!")
+
+enter()
+
+}
+
+function login(){
+
+let u=document.getElementById("user").value
+let p=document.getElementById("pass").value
+
+if(users[u]==p){
+
+currentUser=u
+enter()
+
+}else{
+
+alert("Usuário ou senha incorreto")
+
+}
+
+}
+
+function anon(){
+
+currentUser="Anônimo"
+enter()
+
+}
+
+function enter(){
+
+document.getElementById("login").style.display="none"
+document.getElementById("app").style.display="block"
+
+show("short")
+
+}
+
+function show(tab){
+
+let c=document.getElementById("content")
+c.innerHTML=""
+
+if(tab=="short"){
+
+if(videosShort.length==0){
+c.innerHTML="<p>Nenhum vídeo curto ainda</p>"
+}
+
+videosShort.forEach(v=>{
+
+let div=document.createElement("div")
+div.className="video-short"
+
+let vid=document.createElement("video")
+vid.src=v
+vid.controls=true
+
+div.appendChild(vid)
+c.appendChild(div)
+
+})
+
+}
+
+if(tab=="long"){
+
+if(videosLong.length==0){
+c.innerHTML="<p>Nenhum vídeo longo ainda</p>"
+}
+
+videosLong.forEach(v=>{
+
+let div=document.createElement("div")
+div.className="video-long"
+
+let vid=document.createElement("video")
+vid.src=v
+vid.controls=true
+
+div.appendChild(vid)
+c.appendChild(div)
+
+})
+
+}
+
+if(tab=="music"){
+
+c.innerHTML=`
+<h2>Player de Música</h2>
+<audio controls></audio>
+`
+
+}
+
+if(tab=="publish"){
+
+c.innerHTML=`
+
+<h2>Publicar Vídeo</h2>
+
+<input type="file" id="videoFile">
+
+<select id="videoType">
+<option value="short">Vídeo Curto (9:16)</option>
+<option value="long">Vídeo Longo</option>
+</select>
+
+<button onclick="upload()">Publicar</button>
+
+`
+
+}
+
+if(tab=="user"){
+
+c.innerHTML=`
+
+<div class="profile">
+
+<h2>Perfil</h2>
+
+<p>Usuário: ${currentUser}</p>
+
+</div>
+
+`
+
+}
+
+if(tab=="more"){
+
+c.innerHTML="<h2>Mais recursos em breve</h2>"
+
+}
+
+}
+
+function upload(){
+
+let file=document.getElementById("videoFile").files[0]
+
+if(!file){
+
+alert("Escolha um vídeo")
+return
+
+}
+
+let type=document.getElementById("videoType").value
+
+let url=URL.createObjectURL(file)
+
+if(type=="short"){
+
+videosShort.push(url)
+localStorage.setItem("shorts",JSON.stringify(videosShort))
+
+}
+
+if(type=="long"){
+
+videosLong.push(url)
+localStorage.setItem("longs",JSON.stringify(videosLong))
+
+}
+
+alert("Vídeo publicado!")
+
+show(type)
+
+}
+
+function theme(t){
+
+if(t=="Claro"){
+
+document.body.style.background="#f0f0f0"
+document.body.style.color="black"
+
+}
+
+if(t=="Escuro"){
+
+document.body.style.background="#111"
+document.body.style.color="white"
+
+}
+
+if(t=="Neon"){
+
+document.body.style.background="black"
+document.body.style.color="#00ffcc"
+
+}
+
+if(t=="Clean"){
+
+document.body.style.background="white"
+document.body.style.color="black"
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
